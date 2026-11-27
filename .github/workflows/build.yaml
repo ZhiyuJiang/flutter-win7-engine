@@ -73,22 +73,11 @@ jobs:
           cd "$env:GITHUB_WORKSPACE\..\engine-root\engine\src\flutter\third_party\skia"
           git apply --verbose "$env:GITHUB_WORKSPACE\patches\skia-0001-win7-dwrite-load-fallback.patch"
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          # ==================================================================
-          # 变体：**故意不施加** flutter-0002-win7-software-compositor.patch
-          #
-          # 原补丁会让 Win10 以下直接跳过 EGL/ANGLE 初始化，让引擎退回
-          # CompositorSoftware（Skia CPU 光栅化 + GDI 位块传送），
-          # 作者的理由是 Win10 以下的 GPU 路径有不可恢复的失败模式
-          # （"only a permanently black window"）。
-          #
-          # 本变体反其道而行：保留全部其他补丁，唯独放开合成器，
-          # 让 Win7 尝试 CompositorOpenGL + Skia GL（经由 ANGLE 加载 d3d11）。
-          # 目的：与官方 win7 引擎做 A/B —— 在软件合成器下画面异常、
-          # 而机器又能加载 d3d11 时，看 GPU 路径是否反而可用。
-          #
-          # 预期：可能更快，也可能依旧黑窗。这只是一个实验产物，
-          # 不要作为发布版本。
-          # ==================================================================
+      - name: Apply software compositor patch
+        run: |
+          cd "$env:GITHUB_WORKSPACE\..\engine-root"
+          git apply --verbose "$env:GITHUB_WORKSPACE\patches\flutter-0002-win7-software-compositor.patch"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           cd "$env:GITHUB_WORKSPACE\..\engine-root\engine\src\flutter\third_party\boringssl\src"
           git apply --verbose "$env:GITHUB_WORKSPACE\patches\boringssl-0001-win7-rtlgenrandom-fallback.patch"
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -125,7 +114,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: flutter_windows-win7-${{ env.FLUTTER_TAG }}-gpu-compositor
+          name: flutter_windows-win7-${{ env.FLUTTER_TAG }}
           path: dist/
           retention-days: 90
           if-no-files-found: error
